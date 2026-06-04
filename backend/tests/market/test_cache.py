@@ -1,5 +1,7 @@
 """Tests for PriceCache."""
 
+import threading
+
 from app.market.cache import PriceCache
 
 
@@ -101,3 +103,46 @@ class TestPriceCache:
         cache = PriceCache()
         update = cache.update("AAPL", 190.12345)
         assert update.price == 190.12
+
+    def test_remove_bumps_version(self):
+        """Removing a ticker increments the version so SSE detects the change."""
+        cache = PriceCache()
+        cache.update("AAPL", 190.00)
+        v_before = cache.version
+        cache.remove("AAPL")
+        assert cache.version == v_before + 1
+
+    def test_remove_nonexistent_does_not_bump_version(self):
+        """Removing a ticker that isn't in the cache does not bump version."""
+        cache = PriceCache()
+        v_before = cache.version
+        cache.remove("NOPE")
+        assert cache.version == v_before
+
+    def test_timestamp_zero_is_preserved(self):
+        """A timestamp of 0.0 (Unix epoch) must not be replaced with current time."""
+        cache = PriceCache()
+        update = cache.update("AAPL", 190.0, timestamp=0.0)
+        assert update.timestamp == 0.0
+
+    def test_concurrent_updates_are_consistent(self):
+        """Thread-safe: concurrent writes from multiple threads must not corrupt state."""
+        cache = PriceCache()
+        writes_per_thread = 100
+
+        def writer(ticker: str) -> None:
+            for i in range(writes_per_thread):
+                cache.update(ticker, float(i))
+
+        threads = [
+            threading.Thread(target=writer, args=("AAPL",)),
+            threading.Thread(target=writer, args=("MSFT",)),
+        ]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        assert cache.get("AAPL") is not None
+        assert cache.get("MSFT") is not None
+        assert cache.version == writes_per_thread * 2
