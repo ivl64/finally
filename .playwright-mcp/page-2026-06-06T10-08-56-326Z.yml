@@ -1,0 +1,139 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - banner [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e5]: FinAlly
+        - generic [ref=e6]: AI Trading Workstation
+      - generic [ref=e7]:
+        - generic [ref=e8]:
+          - generic [ref=e9]: Portfolio
+          - generic [ref=e10]: $10,000.00
+        - generic [ref=e11]:
+          - generic [ref=e12]: Cash
+          - generic [ref=e13]: $10,000.00
+        - 'generic "Connection: live" [ref=e14]':
+          - generic [ref=e16]: live
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]: Watchlist
+        - generic [ref=e21]:
+          - generic [ref=e22]:
+            - textbox "Add ticker" [ref=e23]
+            - button "Add" [ref=e24] [cursor=pointer]
+          - generic [ref=e25]:
+            - generic [ref=e26]: Ticker
+            - generic [ref=e27]: Last
+            - generic [ref=e28]: Chg%
+            - generic [ref=e29]: Trend
+          - generic [ref=e30] [cursor=pointer]:
+            - generic [ref=e31]: AAPL
+            - generic [ref=e32]: "189.96"
+            - generic [ref=e33]: "-0.01%"
+            - img [ref=e35]
+            - button "Remove AAPL" [ref=e36]: ×
+          - generic [ref=e37] [cursor=pointer]:
+            - generic [ref=e38]: GOOGL
+            - generic [ref=e39]: "174.87"
+            - generic [ref=e40]: "-0.01%"
+            - img [ref=e42]
+            - button "Remove GOOGL" [ref=e43]: ×
+          - generic [ref=e44] [cursor=pointer]:
+            - generic [ref=e45]: MSFT
+            - generic [ref=e46]: "419.91"
+            - generic [ref=e47]: "-0.00%"
+            - img [ref=e49]
+            - button "Remove MSFT" [ref=e50]: ×
+          - generic [ref=e51] [cursor=pointer]:
+            - generic [ref=e52]: AMZN
+            - generic [ref=e53]: "184.91"
+            - generic [ref=e54]: 0.00%
+            - img [ref=e56]
+            - button "Remove AMZN" [ref=e57]: ×
+          - generic [ref=e58] [cursor=pointer]:
+            - generic [ref=e59]: TSLA
+            - generic [ref=e60]: "249.77"
+            - generic [ref=e61]: "-0.02%"
+            - img [ref=e63]
+            - button "Remove TSLA" [ref=e64]: ×
+          - generic [ref=e65] [cursor=pointer]:
+            - generic [ref=e66]: NVDA
+            - generic [ref=e67]: "799.59"
+            - generic [ref=e68]: "-0.01%"
+            - img [ref=e70]
+            - button "Remove NVDA" [ref=e71]: ×
+          - generic [ref=e72] [cursor=pointer]:
+            - generic [ref=e73]: META
+            - generic [ref=e74]: "499.72"
+            - generic [ref=e75]: "-0.01%"
+            - img [ref=e77]
+            - button "Remove META" [ref=e78]: ×
+          - generic [ref=e79] [cursor=pointer]:
+            - generic [ref=e80]: JPM
+            - generic [ref=e81]: "194.94"
+            - generic [ref=e82]: "-0.01%"
+            - img [ref=e84]
+            - button "Remove JPM" [ref=e85]: ×
+          - generic [ref=e86] [cursor=pointer]:
+            - generic [ref=e87]: V
+            - generic [ref=e88]: "279.94"
+            - generic [ref=e89]: "-0.00%"
+            - img [ref=e91]
+            - button "Remove V" [ref=e92]: ×
+          - generic [ref=e93] [cursor=pointer]:
+            - generic [ref=e94]: NFLX
+            - generic [ref=e95]: "599.41"
+            - generic [ref=e96]: "-0.01%"
+            - img [ref=e98]
+            - button "Remove NFLX" [ref=e99]: ×
+      - generic [ref=e100]:
+        - generic [ref=e101]:
+          - generic [ref=e102]: Chart
+          - generic [ref=e104]:
+            - generic [ref=e105]: AAPL
+            - table [ref=e108]:
+              - row [ref=e109]:
+                - cell
+                - cell [ref=e110]
+                - cell [ref=e114]
+              - row [ref=e118]:
+                - cell
+                - cell [ref=e119]
+                - cell [ref=e123]
+        - generic [ref=e126]:
+          - generic [ref=e127]:
+            - generic [ref=e128]: Positions
+            - generic [ref=e130]:
+              - generic [ref=e132]: No open positions
+              - generic [ref=e133]:
+                - textbox "Ticker" [ref=e134]:
+                  - /placeholder: AAPL
+                - textbox "Quantity" [ref=e135]:
+                  - /placeholder: QTY
+                - button "Buy" [ref=e136] [cursor=pointer]
+                - button "Sell" [ref=e137] [cursor=pointer]
+          - generic [ref=e138]:
+            - generic [ref=e139]: Portfolio Heatmap
+            - generic [ref=e141]: No positions
+          - generic [ref=e142]:
+            - generic [ref=e143]: P&L
+            - generic [ref=e145]:
+              - generic [ref=e146]: No history yet
+              - table [ref=e149]:
+                - row [ref=e150]:
+                  - cell
+                  - cell [ref=e151]
+                  - cell [ref=e155]
+                - row [ref=e159]:
+                  - cell
+                  - cell [ref=e160]
+                  - cell [ref=e164]
+      - generic [ref=e167]:
+        - banner [ref=e168]:
+          - generic [ref=e169]: AI Assistant
+          - button "⟩" [ref=e170] [cursor=pointer]
+        - paragraph [ref=e172]: Ask about your portfolio, request analysis, or tell me to trade.
+        - generic [ref=e173]:
+          - textbox "Chat message" [ref=e174]:
+            - /placeholder: Message FinAlly...
+          - button "Send" [ref=e175] [cursor=pointer]
+  - alert [ref=e176]

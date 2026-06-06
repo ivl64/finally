@@ -44,6 +44,51 @@ router = create_stream_router(price_cache)  # Returns FastAPI APIRouter
 
 Default tickers: AAPL, GOOGL, MSFT, AMZN, TSLA, NVDA, META, JPM, V, NFLX. Seed prices and per-ticker volatility/drift params are in `app/market/seed_prices.py`.
 
+## Portfolio API
+
+Domain logic lives in `app/portfolio/service.py` as standalone callables (conn-first).
+Import these directly (e.g. from the chat flow) — they validate and commit themselves:
+
+```python
+from app.portfolio import service
+from app.db import get_connection
+from app.market_runtime import price_cache
+
+conn = get_connection()
+service.execute_trade(conn, price_cache, "AAPL", "buy", 10)   # raises service.TradeError on bad input/funds
+service.add_to_watchlist(conn, "PYPL")                          # idempotent; does NOT start the stream
+service.remove_from_watchlist(conn, "AAPL")                     # idempotent; does NOT stop the stream
+```
+
+- `execute_trade(conn, price_cache, ticker, side, quantity, user_id="default")` — fills at the live cached price, updates position (weighted avg cost on buy) + cash, logs the trade, records a snapshot, commits. Raises `service.TradeError` (HTTP 400 in routes) on invalid side, non-positive qty, unknown ticker, insufficient cash/shares.
+- `get_portfolio(conn, price_cache, user_id)` — cash, positions with current price + unrealized P&L, total value.
+- `get_history(conn, user_id)` — snapshot list (oldest first) for the P&L chart.
+- Watchlist helpers normalize+uppercase the ticker. The HTTP routes additionally call `market_runtime.add_ticker`/`remove_ticker` to start/stop the price stream — call those yourself if mutating the watchlist outside the routes and you want live prices to follow.
+
+A background task records a portfolio snapshot every 30s (`app/portfolio/snapshots.py`, started in the lifespan).
+
+## Chat API (LLM)
+
+`POST /api/chat` — body `{"message": string}`. Returns:
+
+```json
+{
+  "message": "assistant text shown to the user",
+  "trades_executed": [{"ticker": "AAPL", "side": "buy", "quantity": 5, "price": 190.0, ...}],
+  "watchlist_changes": [{"ticker": "NVDA", "action": "add"}],
+  "errors": ["Trade buy 100000 AAPL: Insufficient cash: ..."]
+}
+```
+
+Flow (`app/llm/`): load portfolio + watchlist + last 20 chat_messages → build prompt → call
+OpenRouter/Cerebras (`openrouter/openai/gpt-oss-120b`, structured output via the `ChatResponse`
+Pydantic model) → auto-execute trades and watchlist changes through `app.portfolio.service`
+(same validation as manual ops; failures land in `errors`, never raise) → store user + assistant
+messages in `chat_messages` (assistant row's `actions` column holds the executed-actions JSON).
+
+- `LLM_MOCK=true` skips the API call and returns a deterministic response (buys 1 AAPL). Used by E2E.
+- Watchlist adds/removes from chat also start/stop the live price stream via `market_runtime`.
+
 ## Running Tests
 
 ```bash

@@ -1,0 +1,31 @@
+# Git / editor
+.git
+.github
+.vscode
+.DS_Store
+
+# Env / secrets
+.env
+
+# Python
+**/__pycache__
+**/*.py[cod]
+backend/.venv
+backend/.pytest_cache
+backend/.ruff_cache
+
+# Node / Next.js (rebuilt inside the image)
+frontend/node_modules
+frontend/.next
+frontend/out
+
+# Runtime data
+db/finally.db
+db/finally.db-journal
+db/finally.db-wal
+db/finally.db-shm
+
+# Docs / tests not needed in the image
+planning
+test
+README.md
