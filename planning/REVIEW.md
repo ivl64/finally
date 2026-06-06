@@ -1,200 +1,37 @@
-# Review of `planning/PLAN.md`
+# Review Since `HEAD`
 
-## Overall Feedback
+## Findings
 
-This is a strong project plan. It has a clear product vision, a coherent architecture, and a good explanation for why the main technology choices were made. That is already better than many early project plans.
+### Medium: README setup instructions are broken today and partially describe behavior that does not exist yet
 
-The main issue is not that the plan is weak. The main issue is that it is ambitious. For a junior developer, the current document explains **what** the product should be, but it does not always explain **in what order to build it**, **what can be simplified first**, and **what exact contracts different parts of the system should follow**.
+- [`README.md:125`](README.md) tells the user to run `cp .env.example .env`, but the repository does not contain `.env.example`, so the documented setup path fails immediately.
+- [`README.md:135`](README.md) says "The backend reads `.env` from the project root", but the current code only reads process environment variables directly in [`backend/app/market/factory.py:24`](backend/app/market/factory.py). There is no app entrypoint or dotenv loading code under `backend/app/`.
 
-In short: the plan is exciting and well-scoped at the product level, but it still needs more implementation-level guidance.
+This section should either be rewritten as target-state documentation, or backed by a committed `.env.example` plus actual dotenv loading.
 
-## What Is Working Well
+### Medium: README still overstates what is runnable in the backend today
 
-- The vision is easy to understand and gives the project a strong identity.
-- The architecture choices are mostly sensible for a teaching project: FastAPI, SQLite, SSE, one container, one port.
-- The plan correctly avoids unnecessary complexity in some places, especially by using market orders only and defaulting to a simulator.
-- The testing section is a good sign. It shows that quality was considered early.
-- The built-in review notes in Section 13 are useful and catch several real gaps.
+- [`README.md:15`](README.md) marks the market-data subsystem as complete and includes the SSE factory in that claim.
+- [`README.md:86`](README.md) describes `/api/stream/prices` as a built SSE endpoint.
+- In the codebase, the HTTP part is only a router factory in [`backend/app/market/stream.py:18`](backend/app/market/stream.py). There is no `FastAPI()` app or `include_router(...)` call anywhere under `backend/app/`, so there is no runnable endpoint exposing that route today.
 
-## Main Suggestions for Improvement
+The README is much more honest than before, but it should still distinguish "router module exists" from "API endpoint is already wired into a running app."
 
-### 1. Define a clear MVP before the “full demo” version
+### Low: The plan cleanup removed unresolved design notes without replacing them with decisions
 
-Right now the plan mixes core requirements and “wow factor” features together. That makes implementation riskier.
+- [`planning/PLAN.md:443`](planning/PLAN.md) now ends at the E2E scenarios; the previous review-notes section was removed.
+- The deleted notes covered unresolved contracts that still are not specified elsewhere in the plan: SSE scope, chat-history limits, `portfolio_snapshots` retention, the simulator meaning of "daily change %", and the deterministic `LLM_MOCK` payload shape.
 
-For a junior developer, I would strongly recommend splitting the work into:
+Removing those notes and replacing `planning/REVIEW.md` with a moving review log lowers the planning value of the repo unless those open points are folded back into the main spec.
 
-- **MVP**: watchlist, streaming prices, manual buy/sell, portfolio summary, simple chat request/response
-- **Phase 2**: treemap, richer charts, watchlist management through AI, better animations
-- **Phase 3 / stretch**: cloud deployment, more polished mock behavior, advanced charting improvements
+### Low: The Claude stop hook is broad enough to create constant review-file churn
 
-This matters because a good software plan should make it obvious what can be cut if time runs short.
+- [`.claude/settings.json:5`](.claude/settings.json) through [`.claude/settings.json:16`](.claude/settings.json) runs `codex exec "Please review all changes since the last commit and write feedback to planning/REVIEW.md"` on every Claude `Stop` hook.
 
-### 2. Add a milestone-based implementation order
+That means ordinary turns, not just explicit review flows, will keep rewriting `planning/REVIEW.md`. Even if intentional, it is likely to create noisy diffs and make the review file less meaningful over time.
 
-The document describes the final product well, but not the build sequence.
+## Notes
 
-That is important for a junior developer because they need a safe path like:
-
-1. Create backend health check and static frontend serving
-2. Set up SQLite schema and seed data
-3. Implement simulator and in-memory price cache
-4. Add SSE stream and verify prices update in browser
-5. Implement manual trade API and portfolio calculations
-6. Build basic frontend watchlist and portfolio table
-7. Add chat endpoint with `LLM_MOCK=true`
-8. Integrate real LLM only after mock mode works
-9. Add charts, treemap, and UI polish last
-
-Without this order, it is easy to start with the flashy parts and get blocked by the fundamentals.
-
-### 3. Define API response shapes, not just endpoint names
-
-This is one of the biggest practical gaps.
-
-A frontend developer and a backend developer can both follow the current plan and still build incompatible implementations. The plan should include example JSON responses for at least:
-
-- `GET /api/portfolio`
-- `GET /api/watchlist`
-- `GET /api/portfolio/history`
-- `POST /api/portfolio/trade`
-- `POST /api/chat`
-
-For a junior developer, explicit contracts reduce confusion and rework.
-
-### 4. Resolve open questions inside the plan, not only in the review notes
-
-Section 13 identifies good problems, but they are still left as open issues. A stronger version of the plan would move the decisions back into the earlier sections.
-
-Examples:
-
-- What exactly is included in SSE: watchlist only, or watchlist + held positions?
-- How many chat messages are included in LLM history?
-- What does “daily change %” mean in simulator mode?
-- What is the exact mock chat response used in tests?
-
-A plan is more helpful when it contains decisions, not just observations.
-
-### 5. Simplify the LLM scope and describe failure behavior more carefully
-
-The AI assistant is one of the riskiest parts of the project because it combines prompting, structured outputs, validation, side effects, and UI updates.
-
-For a junior developer, I would suggest narrowing the first version:
-
-- Start with chat that returns a message only
-- Then add structured watchlist actions
-- Then add structured trade actions
-- Only after that allow auto-execution
-
-If auto-execution stays in scope from day one, the plan should clearly define:
-
-- what happens when the model returns invalid JSON
-- what happens when only some requested trades succeed
-- whether the backend edits the assistant message after validation fails
-- what response shape the frontend receives for partial success
-
-### 6. Add explicit trade and portfolio rules
-
-The plan describes the database schema, but some business rules are still implicit.
-
-For example, the plan should answer these directly:
-
-- Are fractional shares allowed everywhere in the UI and API?
-- How many decimal places are supported?
-- How is average cost recalculated after multiple buys?
-- What happens when selling the entire position?
-- Are negative or zero quantities rejected with `400 Bad Request`?
-- Are unknown tickers allowed if they are not already in the watchlist?
-
-Junior developers often struggle less with coding than with unclear business rules.
-
-### 7. Add error states and empty states to the UX section
-
-The user experience section focuses on the ideal path, which is good, but implementation also needs non-happy-path behavior.
-
-The plan should describe:
-
-- what the UI shows when SSE disconnects
-- what happens if the market data provider is unavailable
-- what happens if the chat request fails
-- what the portfolio area shows when there are no positions
-- what the chart shows before enough data exists
-
-These states are easy to forget and often create rough demos.
-
-### 8. Reduce accidental complexity in persistence
-
-The snapshot idea is useful, but the retention policy should be defined now. Otherwise the table can grow forever.
-
-A simple rule would be enough:
-
-- keep snapshots for the last 24 hours, or
-- keep the latest N rows, or
-- store every 30 seconds for 30 minutes, then downsample older data
-
-The important thing is to choose a rule before implementation.
-
-### 9. Make the testing plan more priority-driven
-
-The testing section is good, but still broad. A junior developer benefits from knowing which tests matter most.
-
-I would recommend stating a minimum required test set:
-
-- one backend test for trade validation
-- one backend test for portfolio calculation
-- one backend test for simulator output format
-- one E2E test for first launch
-- one E2E test for manual buy flow
-- one E2E test for mocked chat flow
-
-This gives a realistic testing floor before adding more coverage.
-
-### 10. Fix a few inconsistencies before anyone starts coding
-
-These are small, but they can waste time:
-
-- The model identifier in the LLM section should be verified before implementation.
-- The Docker section should explicitly describe where the built frontend files live in the final image.
-- The Docker steps should clearly mention `uv.lock`.
-- The plan should state whether sparkline data is intentionally temporary and reset on page refresh.
-
-## Suggested Additions
-
-If this plan is going to guide implementation, I would add three short sections:
-
-### A. Non-Goals
-
-This helps prevent scope creep. For example:
-
-- No real-money trading
-- No authentication or multi-user support in v1
-- No order book or limit orders
-- No portfolio import/export
-
-### B. Definition of Done
-
-This helps a junior developer know when the project is actually complete. For example:
-
-- App starts with one documented command
-- Default watchlist loads
-- Prices update without manual refresh
-- User can buy and sell successfully
-- Portfolio values update correctly
-- Chat works in mock mode
-- E2E tests pass
-
-### C. Implementation Milestones
-
-A short milestone table would make this much easier to execute and review.
-
-## Final Recommendation
-
-I would not rewrite the whole plan. The foundation is solid. I would do a focused revision with these goals:
-
-1. Separate MVP from stretch features
-2. Add milestone order
-3. Add response schemas and business rules
-4. Resolve Section 13 ambiguities directly in the main sections
-5. Reduce LLM ambiguity and define failure handling
-
-If those changes are made, this will become much easier for a junior developer to implement successfully and much less likely to produce mismatched frontend/backend work.
+- I did not find a correctness issue in the source changes to [`backend/app/market/massive_client.py`](backend/app/market/massive_client.py), [`backend/app/market/stream.py`](backend/app/market/stream.py), or [`backend/tests/market/test_massive.py`](backend/tests/market/test_massive.py). The timestamp fix matches the Massive SDK model (`sip_timestamp` in nanoseconds), and moving `APIRouter(...)` inside `create_stream_router()` avoids duplicate route registration.
+- Untracked additions in [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md), [`.claude/agents/change-reviewer.md`](.claude/agents/change-reviewer.md), [`.claude/commands/doc-review.md`](.claude/commands/doc-review.md), and [`.vscode/settings.json`](.vscode/settings.json) look like local workflow/editor setup rather than product code. The untracked [`.DS_Store`](.DS_Store) is just repository noise and should usually be ignored.
+- Verification: `UV_CACHE_DIR=/private/tmp/uv-cache uv run pytest -q` in [`backend/`](backend) passes with `73 passed`.
